@@ -1,0 +1,48 @@
+{
+  "name": "cain-local-agent",
+  "version": "0.3.0",
+  "description": "A fully local Cain desktop pet, PWA, agent app, self-upgrade pack loader, and Abel bridge with no API keys.",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^42.4.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "local.cain.agent",
+    "productName": "Cain Agent",
+    "files": [
+      "index.html",
+      "pet.html",
+      "manifest.webmanifest",
+      "cain-upgrades.js",
+      "service-worker.js",
+      "icon.svg",
+      "desktop/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
+  }
+}

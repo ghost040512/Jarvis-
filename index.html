@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cain Digital Ringmaster Agent</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12051f">
+<meta name="application-name" content="Cain Agent">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="cain-upgrades.js"></script>
+<style>
+:root {
+    --bg: #12051f;
+    --panel: rgba(22, 8, 42, 0.82);
+    --cyan: #53f4ff;
+    --pink: #ff4fd8;
+    --yellow: #ffe66d;
+    --white: #fff8ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    color: var(--white);
+    background:
+        radial-gradient(circle at 20% 20%, rgba(255, 79, 216, 0.35), transparent 28%),
+        radial-gradient(circle at 80% 15%, rgba(83, 244, 255, 0.30), transparent 24%),
+        linear-gradient(135deg, #12051f 0%, #24114a 50%, #090316 100%);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.stage {
+    width: min(980px, 100%);
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 22px;
+    align-items: stretch;
+}
+
+.card, .chat {
+    background: var(--panel);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 28px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45), inset 0 0 30px rgba(83, 244, 255, 0.08);
+    backdrop-filter: blur(10px);
+}
+
+.card {
+    padding: 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    inset: -80px;
+    background: repeating-conic-gradient(from 20deg, transparent 0 12deg, rgba(255, 230, 109, 0.12) 12deg 18deg);
+    animation: spin 18s linear infinite;
+}
+
+.avatar, .card h1, .tagline, .controls, .status { position: relative; }
+
+.avatar {
+    width: 190px;
+    height: 190px;
+    margin: 0 auto 18px;
+}
+
+.hat {
+    width: 120px;
+    height: 80px;
+    background: linear-gradient(90deg, var(--pink), #8429ff);
+    border: 5px solid var(--white);
+    border-radius: 18px 18px 4px 4px;
+    transform: rotate(-7deg);
+    margin: 0 auto -22px;
+    position: relative;
+    z-index: 2;
+}
+
+.hat::after {
+    content: "";
+    position: absolute;
+    left: -24px;
+    right: -24px;
+    bottom: -18px;
+    height: 22px;
+    background: var(--yellow);
+    border: 5px solid var(--white);
+    border-radius: 999px;
+}
+
+.face {
+    width: 170px;
+    height: 118px;
+    margin: 0 auto;
+    background: #fff;
+    border: 6px solid #151515;
+    border-radius: 42% 42% 50% 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    animation: bob 2.6s ease-in-out infinite;
+}
+
+.eye {
+    width: 36px;
+    height: 36px;
+    background: #151515;
+    border-radius: 50%;
+    box-shadow: inset 8px 8px 0 var(--cyan);
+}
+
+.smile {
+    position: absolute;
+    width: 74px;
+    height: 28px;
+    border-bottom: 7px solid #151515;
+    border-radius: 0 0 80px 80px;
+    top: 123px;
+}
+
+h1 {
+    margin: 10px 0 8px;
+    font-size: 2.25rem;
+    text-shadow: 0 0 18px rgba(83, 244, 255, 0.65);
+}
+
+.tagline {
+    color: #d7c8ff;
+    line-height: 1.45;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 22px;
+}
+
+button {
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 18px;
+    cursor: pointer;
+    color: #14051f;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--yellow), var(--cyan));
+    box-shadow: 0 8px 20px rgba(83, 244, 255, 0.28);
+}
+
+button.secondary { background: linear-gradient(135deg, #ffffff, #ffbdf0); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.desktop-only { display: none; }
+body.desktop-shell .desktop-only { display: inline-block; }
+
+.install-button {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.local-badge {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(83, 244, 255, 0.45);
+    border-radius: 999px;
+    color: var(--cyan);
+    background: rgba(83, 244, 255, 0.10);
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+.status {
+    min-height: 24px;
+    margin-top: 16px;
+    color: var(--yellow);
+    font-weight: 700;
+}
+
+.chat {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    min-height: 560px;
+}
+
+.agent-panel, .device-panel, .upgrade-panel, .abel-panel {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid rgba(255, 230, 109, 0.38);
+    border-radius: 18px;
+    background: rgba(255, 230, 109, 0.08);
+    text-align: left;
+}
+
+.agent-panel h2, .device-panel h2, .upgrade-panel h2, .abel-panel h2 {
+    margin: 0 0 8px;
+    color: var(--yellow);
+    font-size: 1rem;
+}
+
+.agent-panel ul {
+    margin: 0;
+    padding-left: 20px;
+    color: #f7eaff;
+    line-height: 1.45;
+}
+
+.device-grid {
+    display: grid;
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+
+.device-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.18);
+    font-size: 0.92rem;
+}
+
+.device-row strong { color: var(--cyan); }
+
+.device-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.device-actions button {
+    padding: 10px 12px;
+    font-size: 0.84rem;
+}
+
+.device-note, .panel-note {
+    margin: 10px 0 0;
+    color: #d7c8ff;
+    font-size: 0.84rem;
+    line-height: 1.35;
+}
+
+.panel-field {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0;
+    font-size: 0.88rem;
+}
+
+.panel-field input[type="text"] {
+    width: 100%;
+    border-radius: 12px;
+    padding: 10px;
+}
+
+.panel-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.panel-actions button {
+    padding: 10px 12px;
+    font-size: 0.84rem;
+}
+
+.safety-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    color: #f7eaff;
+    font-size: 0.84rem;
+    line-height: 1.35;
+}
+
+.hidden-file { display: none; }
+
+.messages {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+.message {
+    width: fit-content;
+    max-width: 88%;
+    padding: 12px 14px;
+    margin: 0 0 12px;
+    border-radius: 18px;
+    line-height: 1.4;
+}
+
+.message.cain {
+    background: rgba(83, 244, 255, 0.16);
+    border: 1px solid rgba(83, 244, 255, 0.45);
+}
+
+.message.user {
+    margin-left: auto;
+    background: rgba(255, 79, 216, 0.18);
+    border: 1px solid rgba(255, 79, 216, 0.48);
+}
+
+.composer {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+input {
+    flex: 1;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    padding: 13px 16px;
+    color: var(--white);
+    background: rgba(0, 0, 0, 0.24);
+    outline: none;
+}
+
+input:focus { border-color: var(--cyan); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(2deg); } }
+
+@media (max-width: 760px) {
+    .stage { grid-template-columns: 1fr; }
+    .chat { min-height: 460px; }
+}
+</style>
+</head>
+<body>
+<main class="stage">
+    <section class="card" aria-label="Cain character panel">
+        <div class="avatar" aria-hidden="true">
+            <div class="hat"></div>
+            <div class="face">
+                <div class="eye"></div>
+                <div class="eye"></div>
+                <div class="smile"></div>
+            </div>
+        </div>
+        <h1>Cain</h1>
+        <p class="tagline">A chaotic digital ringmaster assistant with carnival energy, big announcements, and zero boring buttons.</p>
+        <p class="local-badge">Local-first: no API keys, with optional localhost Abel bridge.</p>
+        <div class="controls">
+            <button id="voiceButton">Talk to Cain</button>
+            <button id="surpriseButton" class="secondary">Surprise Line</button>
+            <button id="petButton" class="secondary desktop-only">Desktop Pet</button>
+        </div>
+        <button id="installButton" class="secondary install-button" hidden>Install Cain App</button>
+        <p id="status" class="status">Ready for the next spectacular command!</p>
+    <div class="agent-panel">
+            <h2>Local Agent Tools</h2>
+            <ul>
+                <li>Plans goals into small steps.</li>
+                <li>Remembers notes on this device.</li>
+                <li>Works offline after install.</li>
+            </ul>
+        </div>
+        <div class="device-panel">
+            <h2>Device Management</h2>
+            <div class="device-grid" aria-live="polite">
+                <div class="device-row"><strong>Network</strong><span id="networkStatus">Checking...</span></div>
+                <div class="device-row"><strong>Battery</strong><span id="batteryStatus">Checking...</span></div>
+                <div class="device-row"><strong>Storage</strong><span id="storageStatus">Checking...</span></div>
+                <div class="device-row"><strong>Notifications</strong><span id="notificationStatus">Checking...</span></div>
+                <div class="device-row"><strong>Wake Lock</strong><span id="wakeLockStatus">Off</span></div>
+            </div>
+            <div class="device-actions">
+                <button id="refreshDeviceButton" class="secondary">Refresh</button>
+                <button id="notifyButton" class="secondary">Notify</button>
+                <button id="wakeLockButton" class="secondary">Keep Awake</button>
+                <button id="copyReportButton" class="secondary">Copy Report</button>
+            </div>
+            <p class="device-note">Browser safety limit: Cain can monitor supported web device features, but cannot change OS settings, manage apps, or access private files.</p>
+        </div>
+        <div class="upgrade-panel">
+            <h2>Self Upgrade</h2>
+            <p id="upgradeStatus" class="panel-note">No local upgrade pack loaded.</p>
+            <input id="upgradeFile" class="hidden-file" type="file" accept="application/json,.json">
+            <div class="panel-actions">
+                <button id="importUpgradeButton" class="secondary">Import Pack</button>
+                <button id="exportUpgradeButton" class="secondary">Export Pack</button>
+                <button id="resetUpgradeButton" class="secondary">Reset Pack</button>
+                <button id="sampleUpgradeButton" class="secondary">Sample Pack</button>
+            </div>
+            <p class="panel-note"><strong>Safe means:</strong> upgrade packs are JSON data only. They can add lines, tips, jokes, and text commands, but they cannot run code, install programs, add hidden keys, or contact non-local servers.</p>
+        </div>
+        <div class="abel-panel">
+            <h2>Abel AI Bridge</h2>
+            <label class="panel-field">
+                Local Abel endpoint
+                <input id="abelEndpoint" type="text" value="http://127.0.0.1:43110/message" spellcheck="false">
+            </label>
+            <div class="panel-actions">
+                <button id="toggleAbelButton" class="secondary">Enable Abel</button>
+                <button id="testAbelButton" class="secondary">Test Abel</button>
+            </div>
+            <p id="abelStatus" class="panel-note">Abel bridge disabled. Only localhost endpoints are allowed.</p>
+            <ul class="safety-list">
+                <li>No API keys are stored or sent.</li>
+                <li>Only localhost, 127.0.0.1, or ::1 are allowed.</li>
+                <li>If Abel fails, Cain falls back to local replies.</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="chat" aria-label="Chat with Cain">
+        <div id="messages" class="messages"></div>
+        <form id="composer" class="composer">
+            <input id="prompt" autocomplete="off" placeholder="Ask Cain to announce, joke, or help...">
+            <button type="submit">Send</button>
+        </form>
+    </section>
+</main>
+
+<script>
+const messages = document.getElementById("messages");
+const composer = document.getElementById("composer");
+const promptInput = document.getElementById("prompt");
+const statusText = document.getElementById("status");
+const voiceButton = document.getElementById("voiceButton");
+const surpriseButton = document.getElementById("surpriseButton");
+const petButton = document.getElementById("petButton");
+const installButton = document.getElementById("installButton");
+const networkStatus = document.getElementById("networkStatus");
+const batteryStatus = document.getElementById("batteryStatus");
+const storageStatus = document.getElementById("storageStatus");
+const notificationStatus = document.getElementById("notificationStatus");
+const wakeLockStatus = document.getElementById("wakeLockStatus");
+const refreshDeviceButton = document.getElementById("refreshDeviceButton");
+const notifyButton = document.getElementById("notifyButton");
+const wakeLockButton = document.getElementById("wakeLockButton");
+const copyReportButton = document.getElementById("copyReportButton");
+const upgradeStatus = document.getElementById("upgradeStatus");
+const upgradeFile = document.getElementById("upgradeFile");
+const importUpgradeButton = document.getElementById("importUpgradeButton");
+const exportUpgradeButton = document.getElementById("exportUpgradeButton");
+const resetUpgradeButton = document.getElementById("resetUpgradeButton");
+const sampleUpgradeButton = document.getElementById("sampleUpgradeButton");
+const abelEndpoint = document.getElementById("abelEndpoint");
+const toggleAbelButton = document.getElementById("toggleAbelButton");
+const testAbelButton = document.getElementById("testAbelButton");
+const abelStatus = document.getElementById("abelStatus");
+let deferredInstallPrompt = null;
+let wakeLock = null;
+
+if (window.cainDesktop) {
+    document.body.classList.add("desktop-shell");
+}
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const synth = window.speechSynthesis;
+
+const localCainBrain = {
+    catchphrases: [
+        "Ladies, gentlemen, and mysterious floating cursors, welcome to the next impossible idea!",
+        "Splendid! I will file that under: probably safe, definitely dramatic.",
+        "A request! A quest! A beautifully dressed-up little test!",
+        "Marvelous thinking. Let's add sparkle, structure, and only a tiny amount of chaos.",
+        "Behold! I have converted confusion into a parade route."
+    ],
+    jokes: [
+        "Why did the polygon join the circus? Because it had too many sides to stay serious!",
+        "Why did the chatbot bring confetti? Because every bug report deserves a grand entrance!",
+        "Why did the browser blush? It saw the style sheet looking fabulous."
+    ],
+    tips: [
+        "Tell me what is broken, what you expected, and what happened instead.",
+        "If the page looks weird, check the browser console first, then confirm the file saved correctly.",
+        "Small steps, brave coder: change one thing, test it, then celebrate loudly."
+    ],
+    agentVerbs: ["plan", "build", "make", "create", "fix", "code", "remember", "note", "device", "battery", "storage", "network", "upgrade", "abel"],
+    customCommands: {}
+};
+
+const loadedUpgradePack = window.CainUpgradeManager?.getUpgradePack();
+window.CainUpgradeManager?.applyUpgradePack(localCainBrain, loadedUpgradePack);
+
+function addMessage(role, text) {
+    const bubble = document.createElement("p");
+    bubble.className = `message ${role}`;
+    bubble.textContent = text;
+    messages.appendChild(bubble);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function speak(text) {
+    addMessage("cain", text);
+    if (!synth) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.pitch = 1.35;
+    utterance.rate = 1.08;
+    synth.cancel();
+    synth.speak(utterance);
+}
+
+function createCainReply(input) {
+    const lower = input.toLowerCase();
+
+    const customCommand = Object.entries(localCainBrain.customCommands).find(([trigger]) => lower.includes(trigger));
+    if (customCommand) return customCommand[1];
+
+    if (lower.includes("safe") || lower.includes("safety")) {
+        return makeSafetyReport();
+    }
+
+    if (lower.includes("upgrade")) {
+        return makeUpgradeReport();
+    }
+
+    if (lower.includes("abel")) {
+        return makeAbelReport();
+    }
+
+    if (lower.startsWith("remember ") || lower.startsWith("note ")) {
+        return rememberNote(input);
+    }
+
+    if (lower.includes("what do you remember") || lower.includes("show notes")) {
+        return recallNotes();
+    }
+
+    if (lower.includes("device") || lower.includes("battery") || lower.includes("storage") || lower.includes("network")) {
+        updateDevicePanel();
+refreshUpgradeStatus();
+refreshAbelStatus();
+        return makeDeviceReport();
+    }
+
+    if (localCainBrain.agentVerbs.some((verb) => lower.includes(verb))) {
+        return makeAgentPlan(input);
+    }
+
+    if (lower.includes("joke")) {
+        return randomFrom(localCainBrain.jokes);
+    }
+
+    if (lower.includes("announce") || lower.includes("intro")) {
+        return `Attention, attention! Presenting: ${input.replace(/announce|intro/gi, "").trim() || "our newest digital spectacle"}! Applause is encouraged, confetti is emotionally required.`;
+    }
+
+    if (lower.includes("help") || lower.includes("fix")) {
+        return `Of course! ${randomFrom(localCainBrain.tips)} Then I shall diagnose it with theatrical precision.`;
+    }
+
+    if (lower.includes("who are you") || lower.includes("what are you")) {
+        return "I am Cain: your original digital ringmaster assistant. I am inspired by circus-host energy, but I am my own marvelous machine.";
+    }
+
+    const phrase = randomFrom(localCainBrain.catchphrases);
+    return `${phrase} You said: "${input}". What shall we build from that?`;
+}
+
+function randomFrom(items) {
+    return items[Math.floor(Math.random() * items.length)];
+}
+
+function makeAgentPlan(goal) {
+    const cleanGoal = goal.trim().replace(/[.!?]+$/, "");
+    return [
+        `Agent mode activated for: ${cleanGoal}.`,
+        "Step 1: Define the exact result you want.",
+        "Step 2: Break it into the smallest next action.",
+        "Step 3: Build or test that one piece locally.",
+        "Step 4: Tell Cain what happened so I can help with the next fix."
+    ].join("\n");
+}
+
+function rememberNote(input) {
+    const note = input.replace(/^(remember|note)\s+/i, "").trim();
+    if (!note) return "Give me something to remember after the word remember.";
+    const notes = JSON.parse(localStorage.getItem("cain-notes") || "[]");
+    notes.push({ text: note, savedAt: new Date().toISOString() });
+    localStorage.setItem("cain-notes", JSON.stringify(notes.slice(-20)));
+    return `Noted locally on this device: ${note}`;
+}
+
+function recallNotes() {
+    const notes = JSON.parse(localStorage.getItem("cain-notes") || "[]");
+    if (!notes.length) return "I do not have any local notes yet. Say: remember your note here.";
+    return `Local notes:\n${notes.map((note, index) => `${index + 1}. ${note.text}`).join("\n")}`;
+}
+
+
+function formatBytes(bytes) {
+    if (!Number.isFinite(bytes)) return "Unknown";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let value = bytes;
+    let unitIndex = 0;
+    while (value >= 1024 && unitIndex < units.length - 1) {
+        value /= 1024;
+        unitIndex += 1;
+    }
+    return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}
+
+function getConnectionLabel() {
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!navigator.onLine) return "Offline";
+    if (!connection) return "Online";
+    return `${connection.effectiveType || "online"}${connection.saveData ? ", data saver" : ""}`;
+}
+
+async function updateDevicePanel() {
+    networkStatus.textContent = getConnectionLabel();
+    notificationStatus.textContent = "Notification" in window ? Notification.permission : "Unsupported";
+    wakeLockStatus.textContent = wakeLock ? "On" : "Off";
+
+    if (navigator.storage && navigator.storage.estimate) {
+        const estimate = await navigator.storage.estimate();
+        storageStatus.textContent = `${formatBytes(estimate.usage || 0)} used / ${formatBytes(estimate.quota || 0)} available`;
+    } else {
+        storageStatus.textContent = "Unsupported";
+    }
+
+    if (navigator.getBattery) {
+        const battery = await navigator.getBattery();
+        const percent = Math.round(battery.level * 100);
+        batteryStatus.textContent = `${percent}%${battery.charging ? " charging" : ""}`;
+        battery.onlevelchange = updateDevicePanel;
+        battery.onchargingchange = updateDevicePanel;
+    } else {
+        batteryStatus.textContent = "Unsupported";
+    }
+}
+
+function makeDeviceReport() {
+    return [
+        "Local device report:",
+        `Network: ${networkStatus.textContent}`,
+        `Battery: ${batteryStatus.textContent}`,
+        `Storage: ${storageStatus.textContent}`,
+        `Notifications: ${notificationStatus.textContent}`,
+        `Wake lock: ${wakeLockStatus.textContent}`,
+        "Safe means I only use browser-approved features after user action. I cannot control private files, installed apps, passwords, surveillance, or OS settings."
+    ].join("\n");
+}
+
+async function requestNotification() {
+    if (!("Notification" in window)) {
+        statusText.textContent = "Notifications are not supported here.";
+        return;
+    }
+    const permission = await Notification.requestPermission();
+    notificationStatus.textContent = permission;
+    if (permission === "granted") {
+        new Notification("Cain is ready", { body: "Local device notifications are enabled." });
+    }
+}
+
+async function toggleWakeLock() {
+    if (!("wakeLock" in navigator)) {
+        statusText.textContent = "Wake Lock is not supported in this browser.";
+        return;
+    }
+    if (wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+    } else {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            wakeLockStatus.textContent = "Off";
+        });
+    }
+    wakeLockStatus.textContent = wakeLock ? "On" : "Off";
+}
+
+async function copyDeviceReport() {
+    const report = makeDeviceReport();
+    if (!navigator.clipboard) {
+        statusText.textContent = "Clipboard copy is not supported here.";
+        return;
+    }
+    await navigator.clipboard.writeText(report);
+    statusText.textContent = "Device report copied locally to clipboard.";
+}
+
+
+function makeSafetyReport() {
+    return [
+        "Safe means local-first and user-controlled.",
+        "I can import JSON data packs, store local notes, show supported device status, and talk to local Abel.",
+        "I will not run upgrade code, install programs by myself, hide API keys, access private files, log keystrokes, record your screen, or change OS settings."
+    ].join("\n");
+}
+
+function makeUpgradeReport() {
+    const pack = window.CainUpgradeManager?.getUpgradePack();
+    if (!pack) return "No local upgrade pack is loaded. Use Import Pack or Sample Pack to upgrade my local personality and commands.";
+    return `Local upgrade loaded: ${pack.name} v${pack.version}. Added ${pack.catchphrases.length} lines, ${pack.jokes.length} jokes, ${pack.tips.length} tips, and ${Object.keys(pack.commands).length} commands.`;
+}
+
+function refreshUpgradeStatus() {
+    const pack = window.CainUpgradeManager?.getUpgradePack();
+    upgradeStatus.textContent = pack ? `Loaded: ${pack.name} v${pack.version}` : "No local upgrade pack loaded.";
+}
+
+function sampleUpgradePack() {
+    return {
+        name: "Cain Local Power Pack",
+        version: "1.0.0",
+        catchphrases: ["Upgrade accepted! The circus grows another gear."],
+        jokes: ["Why did Cain update himself? For the patch notes applause!"],
+        tips: ["Ask for a plan, then ask for the smallest next step."],
+        commands: {
+            "power mode": "Power mode is local and safe: I can plan, remember notes, report device status, open desktop pet mode, and bridge to local Abel.",
+            "show commands": "Try: remember, show notes, device report, upgrade status, abel status, power mode, or build a plan."
+        }
+    };
+}
+
+async function importUpgradeFile(file) {
+    const text = await file.text();
+    const pack = window.CainUpgradeManager.saveUpgradePack(JSON.parse(text));
+    window.CainUpgradeManager.applyUpgradePack(localCainBrain, pack);
+    refreshUpgradeStatus();
+    speak(`Upgrade loaded: ${pack.name}.`);
+}
+
+function makeAbelReport() {
+    const settings = window.CainAbelBridge?.getAbelSettings();
+    if (!settings?.enabled) return "Abel bridge is disabled. Enable it and point it at your local Abel endpoint.";
+    return `Abel bridge is enabled at ${settings.endpoint}. Only localhost endpoints are allowed for safety.`;
+}
+
+function refreshAbelStatus() {
+    const settings = window.CainAbelBridge?.getAbelSettings();
+    abelEndpoint.value = settings.endpoint;
+    toggleAbelButton.textContent = settings.enabled ? "Disable Abel" : "Enable Abel";
+    abelStatus.textContent = settings.enabled ? `Enabled: ${settings.endpoint}` : "Abel bridge disabled. Only localhost endpoints are allowed.";
+}
+
+async function handleUserInput(input) {
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    addMessage("user", trimmed);
+    statusText.textContent = "Cain is composing a magnificent reply...";
+    try {
+        const abelReply = await window.CainAbelBridge?.askAbel(trimmed);
+        if (abelReply) {
+            speak(`Abel says: ${abelReply}`);
+        } else {
+            speak(createCainReply(trimmed));
+        }
+    } catch (error) {
+        speak(`Abel bridge problem: ${error.message}. I will answer locally instead. ${createCainReply(trimmed)}`);
+    }
+    statusText.textContent = "Ready for the next spectacular command!";
+}
+
+composer.addEventListener("submit", (event) => {
+    event.preventDefault();
+    handleUserInput(promptInput.value);
+    promptInput.value = "";
+});
+
+surpriseButton.addEventListener("click", () => {
+    speak(randomFrom(localCainBrain.catchphrases));
+});
+
+petButton.addEventListener("click", async () => {
+    if (!window.cainDesktop) {
+        statusText.textContent = "Desktop pet mode is available in the sideloadable desktop app.";
+        return;
+    }
+    await window.cainDesktop.openPet();
+    statusText.textContent = "Cain desktop pet is on the loose!";
+});
+
+refreshDeviceButton.addEventListener("click", updateDevicePanel);
+notifyButton.addEventListener("click", requestNotification);
+wakeLockButton.addEventListener("click", toggleWakeLock);
+copyReportButton.addEventListener("click", copyDeviceReport);
+importUpgradeButton.addEventListener("click", () => upgradeFile.click());
+upgradeFile.addEventListener("change", () => {
+    const [file] = upgradeFile.files;
+    if (file) importUpgradeFile(file).catch((error) => { upgradeStatus.textContent = error.message; });
+    upgradeFile.value = "";
+});
+exportUpgradeButton.addEventListener("click", () => {
+    const pack = window.CainUpgradeManager?.getUpgradePack() || sampleUpgradePack();
+    window.CainUpgradeManager?.downloadJson("cain-upgrade-pack.json", pack);
+});
+resetUpgradeButton.addEventListener("click", () => {
+    window.CainUpgradeManager?.clearUpgradePack();
+    refreshUpgradeStatus();
+    speak("Local upgrade pack reset. Reload the app to remove imported lines from memory.");
+});
+sampleUpgradeButton.addEventListener("click", () => {
+    const pack = window.CainUpgradeManager.saveUpgradePack(sampleUpgradePack());
+    window.CainUpgradeManager.applyUpgradePack(localCainBrain, pack);
+    refreshUpgradeStatus();
+    speak(`Sample upgrade installed: ${pack.name}.`);
+});
+toggleAbelButton.addEventListener("click", () => {
+    const current = window.CainAbelBridge.getAbelSettings();
+    if (!window.CainAbelBridge.isLocalEndpoint(abelEndpoint.value)) {
+        abelStatus.textContent = "Blocked: Abel endpoint must be localhost, 127.0.0.1, or ::1.";
+        return;
+    }
+    window.CainAbelBridge.saveAbelSettings({ endpoint: abelEndpoint.value, enabled: !current.enabled });
+    refreshAbelStatus();
+});
+testAbelButton.addEventListener("click", async () => {
+    try {
+        const reply = await window.CainAbelBridge.askAbel("Cain bridge test");
+        abelStatus.textContent = reply ? `Abel replied: ${reply}` : "Enable Abel first, then test again.";
+    } catch (error) {
+        abelStatus.textContent = `Abel test failed: ${error.message}`;
+    }
+});
+window.addEventListener("online", updateDevicePanel);
+window.addEventListener("offline", updateDevicePanel);
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") updateDevicePanel();
+refreshUpgradeStatus();
+refreshAbelStatus();
+});
+updateDevicePanel();
+refreshUpgradeStatus();
+refreshAbelStatus();
+
+window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+});
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("service-worker.js").catch(() => {
+            statusText.textContent = "Cain still works locally, but offline install setup failed.";
+        });
+    });
+}
+
+voiceButton.addEventListener("click", () => {
+    if (!SpeechRecognition) {
+        statusText.textContent = "Voice input is not supported in this browser. Type instead!";
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.onstart = () => { statusText.textContent = "Listening for your command..."; };
+    recognition.onerror = () => { statusText.textContent = "The microphone goblin interrupted us. Try again!"; };
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        handleUserInput(transcript);
+    };
+    recognition.onend = () => {
+        if (statusText.textContent === "Listening for your command...") {
+            statusText.textContent = "Ready for the next spectacular command!";
+        }
+    };
+    recognition.start();
+});
+
+speak("Welcome, brave user! I am Cain, your fully local digital ringmaster assistant. Type a command, request an announcement, or ask for a joke!");
+</script>
+</body>
+</html>
